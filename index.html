@@ -59,7 +59,7 @@ dialog::backdrop{background:#000a}
 <label>الساعة<select id="time"></select></label>
 <label>نوع الحلاقة<select id="type"><option>كامل</option><option>شعر</option><option>شعر ودقن</option><option>طفل</option></select></label>
 <label>عدد الأشخاص<input type="number" id="count" min="1" max="10" value="1"></label>
-<label>اسمك<input id="cname"></label>
+<label>اسمك (اختياري)<input id="cname"></label>
 <button class="btn" id="send">إرسال عبر واتساب</button>
 </main>
 
@@ -161,7 +161,7 @@ function whatsapp(text){
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date();
 $('day').min=$('day').value=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
-for(let m=600;m<=1260;m+=30)$('time').add(new Option(pad(m/60|0)+':'+pad(m%60)));
+for(let m=0;m<1440;m+=30)$('time').add(new Option(pad(m/60|0)+':'+pad(m%60)));
 $('send').onclick=()=>{
   const d=$('day').value,t=$('time').value,name=$('cname').value.trim(),c=+$('count').value;
   if(!d||!name||c<1)return alert('عبّي اليوم والاسم وعدد الأشخاص');
@@ -249,7 +249,7 @@ if(typeof firebase!=='undefined'&&firebaseConfig.apiKey!=='PUT_HERE'){
     .catch(()=>alert('الإيميل أو كلمة السر غلط'));
   $('saveset').onclick=async()=>{
     try{
-      await db.doc('settings/main').set({phone:$('phone').value.trim()});
+      await db.doc('settings/main').set({phone:$('phone').value.trim()},{merge:true});
       if($('newpw').value)await auth.currentUser.updatePassword($('newpw').value);
       $('newpw').value='';alert('انحفظ');
     }catch(e){fail(e)}
@@ -261,6 +261,103 @@ if(typeof firebase!=='undefined'&&firebaseConfig.apiKey!=='PUT_HERE'){
       .then(()=>{$('pname').value=$('price').value=$('pimg').value='';alert('انضاف المنتج')}).catch(fail));
   };
   removeProduct=i=>db.collection('products').doc(data.products[i].id).delete().catch(fail);
+
+  /* ===== منع الحجز المزدوج: كل شخص 30 دقيقة ===== */
+  const slots=db.collection('slots');
+  let taken={},stop;
+  const units=(start,n)=>Array.from({length:2*n},(_,i)=>start+15*i);
+  const mins=t=>{const [h,m]=t.split(':');return h*60+ +m};
+  const clock=m=>pad(m/60|0)+':'+pad(m%60);
+  const people=()=>Math.min(10,Math.max(1,Math.floor(+$('count').value)||1));
+  const clash=t=>units(mins(t),people()).some(u=>taken[u]);
+  const mine=el('div',{},$('admin'));
+  function mark(){
+    [...$('time').options].forEach(o=>{o.disabled=clash(o.value);o.text=o.value+(o.disabled?' (محجوز)':'')});
+    if($('time').selectedOptions[0]?.disabled)$('time').value=[...$('time').options].find(o=>!o.disabled)?.value||'';
+  }
+  function listAdmin(){
+    mine.textContent='';
+    el('h2',{textContent:'حجوزات يوم '+$('day').value},mine);
+    const groups={};
+    Object.values(taken).forEach(x=>(groups[x.start]??=x));
+    Object.values(groups).sort((a,b)=>a.start-b.start).forEach(g=>el('button',{className:'btn red',textContent:'إلغاء حجز '+clock(g.start)+' ('+g.n+' أشخاص)',onclick:()=>{
+      if(!confirm('إلغاء الحجز؟'))return;
+      const batch=db.batch();units(g.start,g.n).forEach(u=>batch.delete(slots.doc(g.date+'_'+u)));batch.commit().catch(fail);
+    }},mine));
+  }
+  function watch(){
+    stop?.();taken={};mark();listAdmin();
+    stop=slots.where('date','==',$('day').value).onSnapshot(q=>{
+      taken={};q.forEach(d=>taken[+d.id.split('_')[1]]=d.data());mark();listAdmin();
+    },fail);
+  }
+  $('day').onchange=watch;$('count').oninput=mark;watch();
+  $('send').onclick=async()=>{
+    const d=$('day').value,t=$('time').value,name=$('cname').value.trim(),n=people();
+    if(!data.phone)return alert('رقم الصالون لسا مو مضاف');
+    if(!d)return alert('اختار اليوم');
+    if(!t||clash(t))return alert('هذا المقعد محجوز، اختار وقت تاني');
+    if(new Date(d+'T'+t)<new Date())return alert('هالوقت مضى، اختار وقت تاني');
+    const start=mins(t),batch=db.batch(),type=$('type').value;
+    units(start,n).forEach(u=>batch.set(slots.doc(d+'_'+u),{date:d,start,n}));
+    $('send').disabled=true;
+    try{
+      await batch.commit();
+      whatsapp(`${name?'أنا الزبون '+name+'، ':''}أريد أن أحلق الساعة ${t}\nاليوم: ${d}\nنوع الحلاقة: ${type}\nعدد الأشخاص: ${n}`);
+    }catch(e){
+      alert(e.code==='permission-denied'?'هذا المقعد محجوز، اختار وقت تاني':'ما انحجز الموعد، تأكد من الإنترنت');
+    }
+    $('send').disabled=false;
+  };
+
+  /* ===== ساعات الدوام واقتراح أقرب موعد ===== */
+  let hours={open:'08:00',close:'21:00',days:{}};
+  const dayHours=d=>hours.days[d]||hours;
+  const info=document.createElement('p');$('day').parentNode.after(info);
+  const showHours=()=>{const h=dayHours($('day').value);info.textContent='الدوام: من '+h.open+' إلى '+h.close};
+  const box=document.createElement('div');$('admin').insertBefore(box,mine);
+  el('h2',{textContent:'ساعات الدوام'},box);
+  const field=(text,type)=>el('input',{type},el('label',{textContent:text},box));
+  const hDay=field('ليوم محدد (اتركه فاضي لكل الأيام)','date'),hOpen=field('من','time'),hClose=field('إلى','time');
+  hOpen.value='08:00';hClose.value='21:00';
+  el('button',{className:'btn',textContent:'حفظ الدوام',onclick:()=>{
+    const h={open:hOpen.value,close:hClose.value};
+    if(!h.open||!h.close||h.open>=h.close)return alert('تأكد من الساعات');
+    db.doc('settings/main').set(hDay.value?{days:{[hDay.value]:h}}:h,{merge:true}).then(()=>alert('انحفظ الدوام')).catch(fail);
+  }},box);
+  db.doc('settings/main').onSnapshot(d=>{const x=d.data()||{};hours={open:x.open||'08:00',close:x.close||'21:00',days:x.days||{}};showHours()},fail);
+  $('day').onchange=()=>{watch();showHours()};
+  const iso=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+  async function nearest(d,want,n){
+    const date=new Date(d+'T00:00');
+    for(let i=0;i<7;i++,date.setDate(date.getDate()+1)){
+      const day=iso(date),h=dayHours(day),busyAt=new Set();
+      (await slots.where('date','==',day).get()).forEach(x=>busyAt.add(+x.id.split('_')[1]));
+      const free=[];
+      for(let m=Math.ceil(mins(h.open)/30)*30;m+30*n<=mins(h.close);m+=30)
+        if(new Date(day+'T'+clock(m))>new Date()&&units(m,n).every(u=>!busyAt.has(u)))free.push(m);
+      if(free.length){
+        if(!i)free.sort((a,b)=>Math.abs(a-want)-Math.abs(b-want));
+        return {day,time:clock(free[0])};
+      }
+    }
+  }
+  const book=$('send').onclick;
+  $('send').onclick=async()=>{
+    const d=$('day').value,t=$('time').value,n=people();
+    if(!d||!t)return alert('اختار اليوم والساعة');
+    const h=dayHours(d),start=mins(t),closed=start<mins(h.open)||start+30*n>mins(h.close);
+    if(!closed&&!clash(t))return book();
+    const why=closed?'المحل مغلق بهالوقت':'هذا المقعد محجوز';
+    try{
+      const s=await nearest(d,start,n);
+      if(!s)return alert(why+'، وما في موعد فاضي قريب');
+      if(!confirm(why+'.\nأقرب موعد فاضي: '+s.day+' الساعة '+s.time+'\nهل تريد الحجز؟'))return;
+      if($('day').value!==s.day){$('day').value=s.day;watch();showHours()}
+      $('time').value=s.time;
+      await book();
+    }catch(e){alert('تأكد من الإنترنت وجرّب مرة تانية')}
+  };
 }
 </script>
 </body>

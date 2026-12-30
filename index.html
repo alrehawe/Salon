@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صالون الحلاقة</title>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#12372e;--b:#c79a45;--w:#f7f9f8;--i:#14201d;--r:#a72f36}
+*{box-sizing:border-box;margin:0}
+body{font-family:Cairo,sans-serif;background:var(--w);color:var(--i)}
+[hidden]{display:none!important}
+h1,h2{font-family:'Reem Kufi',Cairo,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;height:60px;padding:0 16px;background:var(--g);color:#fff;border-bottom:5px solid transparent;border-image:repeating-linear-gradient(45deg,var(--r) 0 10px,#fff 10px 20px,#24508f 20px 30px,#fff 30px 40px) 5}
+header button{background:none;border:0;color:inherit;font-size:26px;cursor:pointer;padding:4px 10px}
+.h{height:calc(100dvh - 60px);display:grid;grid-template-rows:1fr 1fr}
+.h button{border:0;font:600 2.4rem 'Reem Kufi',Cairo;cursor:pointer;background:var(--g);color:var(--b)}
+.h button+button{background:var(--b);color:var(--g)}
+@media(min-width:700px){.h{grid-template:1fr/1fr 1fr}}
+main{max-width:480px;margin:auto;padding:20px}
+label{display:block;font-weight:700;margin-top:14px}
+input,select{width:100%;padding:11px;margin-top:4px;border:1px solid #bcc8c4;border-radius:8px;font:inherit;background:#fff;color:var(--i)}
+.btn{width:100%;margin-top:16px;padding:12px;border:0;border-radius:8px;background:var(--g);color:#fff;font:700 1rem Cairo,sans-serif;cursor:pointer}
+.red{background:var(--r)}
+#list{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:14px}
+.p{background:#fff;border-bottom:3px solid var(--b);padding:8px;text-align:center}
+.p img{width:100%;aspect-ratio:1;object-fit:cover}
+.p .btn{margin-top:6px;padding:7px}
+dialog{margin:auto;width:min(92vw,420px);max-height:90dvh;border:0;border-radius:12px;padding:20px}
+dialog::backdrop{background:#000a}
+#av{width:90px;height:90px;border-radius:50%;object-fit:cover;display:block;margin:auto}
+#hi{text-align:center;margin-top:28px;user-select:none;touch-action:manipulation;color:var(--g);font-size:1.3rem}
+.h{padding:14px;gap:14px;background:#0d1b2a}
+.h button,.h button+button{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:3px solid #ffd166;border-radius:24px;color:#fff;text-shadow:0 3px 8px #0007;font-size:2.6rem;background:linear-gradient(140deg,#e63946,#8d0b2e)}
+.h button+button{background:linear-gradient(140deg,#1d7ff2,#10308f)}
+.h button span{font-size:4.5rem}
+.h button small{font:700 1rem Cairo,sans-serif;background:#ffd166;color:#111;text-shadow:none;border-radius:30px;padding:4px 18px}
+.h button::after{content:"";position:absolute;inset:auto 0 0;height:14px;background:repeating-linear-gradient(45deg,#fff 0 12px,#e63946 12px 24px,#fff 24px 36px,#1d7ff2 36px 48px)}
+.h button:active{transform:scale(.98)}
+.cut{position:fixed;left:0;right:0;top:60px;margin:0;z-index:5;pointer-events:none;transition:transform .6s ease-in,opacity .6s}
+#sc{position:fixed;z-index:6;width:110px;margin-top:-55px;pointer-events:none}
+#sc g{transform-origin:50px 50px;animation:s .18s infinite alternate}
+#sc g+g{animation-name:s2}
+@keyframes s{from{transform:rotate(2deg)}to{transform:rotate(24deg)}}
+@keyframes s2{from{transform:rotate(-2deg)}to{transform:rotate(-24deg)}}
+#wave{position:fixed;z-index:5;width:40px;height:40px;margin:-20px;border-radius:50%;background:#1d7ff2;pointer-events:none}
+.p{animation:pop .5s both}
+@keyframes pop{from{opacity:0;transform:translateY(40px) scale(.6) rotate(-8deg)}}
+</style>
+</head>
+<body>
+<header><button id="back" aria-label="رجوع" hidden>➜</button><h1>صالون الحلاقة</h1><button id="dots" aria-label="القائمة">⋮</button></header>
+
+<div id="home" class="h"><button data-go="book"><span>💈</span>حجز موعد<small>اختار يومك وساعتك</small></button><button data-go="shop"><span>🧴</span>شراء منتجات<small>شوف المنتجات والأسعار</small></button></div>
+
+<main id="book" hidden>
+<h2>حجز موعد</h2>
+<label>اليوم<input type="date" id="day"></label>
+<label>الساعة<select id="time"></select></label>
+<label>نوع الحلاقة<select id="type"><option>كامل</option><option>شعر</option><option>شعر ودقن</option><option>طفل</option></select></label>
+<label>عدد الأشخاص<input type="number" id="count" min="1" max="10" value="1"></label>
+<label>اسمك<input id="cname"></label>
+<button class="btn" id="send">إرسال عبر واتساب</button>
+</main>
+
+<main id="shop" hidden><h2>المنتجات</h2><div id="list"></div></main>
+
+<dialog id="profile">
+<img id="av" alt="صورتك" hidden>
+<label>صورتك<input type="file" id="photo" accept="image/*"></label>
+<label>اسمك<input id="uname"></label>
+<button class="btn" data-close>حفظ</button>
+<h2 id="hi">أهلا وسهلا</h2>
+</dialog>
+
+<dialog id="login">
+<label>اسم المستخدم<input id="user" autocapitalize="off"></label>
+<label>كلمة السر<input type="password" id="pw"></label>
+<button class="btn" id="enter">دخول</button>
+<button class="btn red" data-close>إغلاق</button>
+</dialog>
+
+<dialog id="admin">
+<h2>لوحة التحكم</h2>
+<label>رقم واتسابك (مع رمز الدولة)<input id="phone" inputmode="tel" placeholder="9639XXXXXXXX"></label>
+<label>كلمة سر جديدة<input id="newpw" placeholder="اتركها فاضية إذا ما بدك تغيرها"></label>
+<button class="btn" id="saveset">حفظ الإعدادات</button>
+<label>اسم المنتج<input id="pname"></label>
+<label>السعر<input id="price" placeholder="مثلاً 5$"></label>
+<label>صورة المنتج<input type="file" id="pimg" accept="image/*"></label>
+<button class="btn" id="add">إضافة المنتج</button>
+<div id="mine"></div>
+<button class="btn" id="export">تنزيل نسخة الموقع المحدثة</button>
+<button class="btn red" data-close>إغلاق</button>
+</dialog>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== الصق إعدادات Firebase هون بدل هالسطر ===== */
+const firebaseConfig = { apiKey: "PUT_HERE" };
+</script>
+<script id="data" type="application/json">{"v":0,"pass":"admin","phone":"","products":[]}</script>
+<script>
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const $=id=>document.getElementById(id);
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('ما قدرت أحفظ، الذاكرة ممتلئة أو ممنوعة');return false}};
+let data=JSON.parse($('data').textContent);
+const local=read('shop');
+if(local&&local.v>data.v)data=local;
+const save=()=>{data.v=Date.now();return write('shop',data)};
+
+function show(id){
+  ['home','book','shop'].forEach(s=>$(s).hidden=s!==id);
+  $('back').hidden=id==='home';
+}
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let busy=false;
+function cut(btn){
+  if(busy)return;if(calm)return show('book');busy=true;
+  const r=btn.getBoundingClientRect(),y=r.top+r.height/2,h=$('home').offsetHeight,k=y-60;
+  const halves=[`inset(0 0 ${h-k}px 0)`,`inset(${k}px 0 0 0)`].map(c=>{
+    const x=$('home').cloneNode(true);x.removeAttribute('id');x.classList.add('cut');x.style.clipPath=c;document.body.append(x);return x});
+  show('book');
+  document.body.insertAdjacentHTML('beforeend','<svg id="sc" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><g><path d="M5 50H50L76 66"/><circle cx="84" cy="72" r="10"/></g><g><path d="M5 50H50L76 34"/><circle cx="84" cy="28" r="10"/></g></svg>');
+  const sc=$('sc');sc.style.top=y+'px';
+  sc.animate([{left:'100%'},{left:'-120px'}],{duration:1100,fill:'forwards'}).onfinish=()=>{
+    sc.remove();
+    halves.forEach((x,i)=>{x.style.transform=`translateY(${i?100:-100}%) rotate(${i?6:-6}deg)`;x.style.opacity=0});
+    setTimeout(()=>{halves.forEach(x=>x.remove());busy=false},650);
+  };
+}
+function wave(e){
+  if(busy)return;if(calm)return show('shop');busy=true;
+  const w=document.createElement('div');w.id='wave';w.style.left=e.clientX+'px';w.style.top=e.clientY+'px';document.body.append(w);
+  w.animate([{transform:'scale(0)'},{transform:'scale(70)'}],{duration:600,fill:'forwards'}).onfinish=()=>{
+    show('shop');render();
+    w.animate([{opacity:1},{opacity:0}],400).onfinish=()=>{w.remove();busy=false};
+  };
+}
+document.querySelector('[data-go=book]').onclick=e=>cut(e.currentTarget);
+document.querySelector('[data-go=shop]').onclick=wave;
+$('back').onclick=()=>show('home');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+function whatsapp(text){
+  const n=data.phone.replace(/\D/g,'').replace(/^00/,'');
+  if(!n)return alert('رقم الصالون لسا مو مضاف');
+  location.href='https://wa.me/'+n+'?text='+encodeURIComponent(text);
+}
+
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date();
+$('day').min=$('day').value=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+for(let m=600;m<=1260;m+=30)$('time').add(new Option(pad(m/60|0)+':'+pad(m%60)));
+$('send').onclick=()=>{
+  const d=$('day').value,t=$('time').value,name=$('cname').value.trim(),c=+$('count').value;
+  if(!d||!name||c<1)return alert('عبّي اليوم والاسم وعدد الأشخاص');
+  if(new Date(d+'T'+t)<new Date())return alert('هالوقت مضى، اختار وقت تاني');
+  whatsapp(`حجز موعد جديد ✂️\nالاسم: ${name}\nاليوم: ${d}\nالساعة: ${t}\nنوع الحلاقة: ${$('type').value}\nعدد الأشخاص: ${c}`);
+};
+
+function el(tag,props,parent){const e=Object.assign(document.createElement(tag),props);parent.append(e);return e}
+function render(){
+  $('list').textContent=$('mine').textContent='';
+  if(!data.products.length)el('p',{textContent:'ما في منتجات لسا'},$('list'));
+  data.products.forEach((p,i)=>{
+    const card=el('div',{className:'p'},$('list'));card.style.animationDelay=i*.12+'s';
+    el('img',{src:p.img,alt:p.name},card);
+    el('b',{textContent:p.name},card);
+    el('div',{textContent:p.price},card);
+    el('button',{className:'btn',textContent:'اطلب',onclick:()=>whatsapp(`طلب منتج 🛒\n${p.name}\nالسعر: ${p.price}\nالاسم: ${$('uname').value}`)},card);
+    el('button',{className:'btn red',textContent:'حذف '+p.name,onclick:()=>{if(confirm('حذف المنتج؟'))removeProduct(i)}},$('mine'));
+  });
+}
+
+function shrink(file,done){
+  const img=new Image();
+  img.onload=()=>{
+    const k=Math.min(1,600/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');
+    c.width=img.width*k;c.height=img.height*k;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    done(c.toDataURL('image/jpeg',.75));
+    URL.revokeObjectURL(img.src);
+  };
+  img.onerror=()=>alert('الصورة ما انقرأت، جرّب صورة تانية');
+  img.src=URL.createObjectURL(file);
+}
+
+let me=read('me')||{name:'',photo:''};
+function showMe(){$('uname').value=me.name;$('cname').value=me.name;$('av').src=me.photo;$('av').hidden=!me.photo}
+$('uname').onchange=()=>{me.name=$('uname').value.trim();write('me',me);showMe()};
+$('photo').onchange=e=>e.target.files[0]&&shrink(e.target.files[0],u=>{me.photo=u;write('me',me);showMe()});
+$('dots').onclick=()=>$('profile').showModal();
+
+let taps=0,timer;
+$('hi').onclick=()=>{
+  clearTimeout(timer);timer=setTimeout(()=>taps=0,800);
+  if(++taps===3){taps=0;$('profile').close();$('user').value=$('pw').value='';$('login').showModal()}
+};
+$('enter').onclick=()=>{
+  if($('user').value.trim()!=='admin'||$('pw').value!==data.pass)return alert('اسم المستخدم أو كلمة السر غلط');
+  $('login').close();$('phone').value=data.phone;$('admin').showModal();
+};
+$('saveset').onclick=()=>{
+  data.phone=$('phone').value.trim();
+  if($('newpw').value)data.pass=$('newpw').value;
+  if(save()){$('newpw').value='';alert('انحفظ')}
+};
+$('add').onclick=()=>{
+  const name=$('pname').value.trim(),price=$('price').value.trim(),f=$('pimg').files[0];
+  if(!name||!price||!f)return alert('عبّي الاسم والسعر والصورة');
+  shrink(f,img=>{
+    data.products.push({name,price,img});
+    if(save()){$('pname').value=$('price').value=$('pimg').value='';render()}else data.products.pop();
+  });
+};
+$('export').onclick=()=>{
+  const json=JSON.stringify(data).replace(/</g,'\\u003c');
+  const html=SRC.replace(/(<script id="data" type="application\/json">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download='index.html';a.click();
+};
+var removeProduct=i=>{data.products.splice(i,1);save();render()};
+render();showMe();
+
+if(typeof firebase!=='undefined'&&firebaseConfig.apiKey!=='PUT_HERE'){
+  firebase.initializeApp(firebaseConfig);
+  const auth=firebase.auth(),db=firebase.firestore();
+  const fail=e=>alert('صار خطأ: '+e.message);
+  data={products:[],phone:''};render();
+  $('export').hidden=true;
+  $('user').previousSibling.textContent='الإيميل';
+  db.collection('products').orderBy('created').onSnapshot(q=>{data.products=q.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
+  db.doc('settings/main').onSnapshot(d=>data.phone=d.data()?.phone||'',fail);
+  $('enter').onclick=()=>auth.signInWithEmailAndPassword($('user').value.trim(),$('pw').value)
+    .then(()=>{$('login').close();$('phone').value=data.phone;$('admin').showModal()})
+    .catch(()=>alert('الإيميل أو كلمة السر غلط'));
+  $('saveset').onclick=async()=>{
+    try{
+      await db.doc('settings/main').set({phone:$('phone').value.trim()});
+      if($('newpw').value)await auth.currentUser.updatePassword($('newpw').value);
+      $('newpw').value='';alert('انحفظ');
+    }catch(e){fail(e)}
+  };
+  $('add').onclick=()=>{
+    const name=$('pname').value.trim(),price=$('price').value.trim(),f=$('pimg').files[0];
+    if(!name||!price||!f)return alert('عبّي الاسم والسعر والصورة');
+    shrink(f,img=>db.collection('products').add({name,price,img,created:Date.now()})
+      .then(()=>{$('pname').value=$('price').value=$('pimg').value='';alert('انضاف المنتج')}).catch(fail));
+  };
+  removeProduct=i=>db.collection('products').doc(data.products[i].id).delete().catch(fail);
+}
+</script>
+</body>
+</html>

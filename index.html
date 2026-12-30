@@ -270,7 +270,7 @@ if(typeof firebase!=='undefined'&&firebaseConfig.apiKey!=='PUT_HERE'){
   const clock=m=>pad(m/60|0)+':'+pad(m%60);
   const people=()=>Math.min(10,Math.max(1,Math.floor(+$('count').value)||1));
   const clash=t=>units(mins(t),people()).some(u=>taken[u]);
-  const mine=el('div',{},$('admin'));
+  const mine=el('div',{},$('admin'));$('admin').append($('admin').querySelector('[data-close]'));
   function mark(){
     [...$('time').options].forEach(o=>{o.disabled=clash(o.value);o.text=o.value+(o.disabled?' (محجوز)':'')});
     if($('time').selectedOptions[0]?.disabled)$('time').value=[...$('time').options].find(o=>!o.disabled)?.value||'';
